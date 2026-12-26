@@ -1,0 +1,11 @@
+const router=require('express').Router();
+const razorpay=require('./razorpay.service');
+const ApiResponse=require('../../utils/ApiResponse');
+const ah=require('../../utils/asyncHandler');
+const {optionalCustomer}=require('../../middlewares/auth.middleware');
+const {pool}=require('../../config/database');
+const ApiError=require('../../utils/ApiError');
+router.post('/verify',optionalCustomer,ah(async(req,res)=>{const result=await razorpay.verifyPayment({...req.body,customerId:req.customer?.id||null});res.json(new ApiResponse(200,'Payment verification completed',result));}));
+router.post('/:orderId/create-order',optionalCustomer,ah(async(req,res)=>{const[rows]=req.customer?await pool.execute('SELECT id,order_number,grand_total,payment_status FROM orders WHERE id=? AND customer_id=?',[req.params.orderId,req.customer.id]):await pool.execute('SELECT id,order_number,grand_total,payment_status FROM orders WHERE id=? AND customer_id IS NULL',[req.params.orderId]);const order=rows[0];if(!order)throw new ApiError(404,'Order not found');if(order.payment_status==='paid')throw new ApiError(409,'Order is already paid');const payment=await razorpay.createOrder(order.id,order.grand_total,order.order_number);res.json(new ApiResponse(200,'Payment order created',payment));}));
+router.get('/config',(_req,res)=>res.json(new ApiResponse(200,'Payment configuration',{razorpayEnabled:razorpay.configured(),currency:'INR',keyId:process.env.RAZORPAY_KEY_ID||null})));
+module.exports=router;

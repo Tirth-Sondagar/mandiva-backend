@@ -1,0 +1,16 @@
+const router=require('express').Router();
+const {pool}=require('../../config/database');
+const shiprocket=require('./shiprocket.service');
+const ApiError=require('../../utils/ApiError');
+const ApiResponse=require('../../utils/ApiResponse');
+const ah=require('../../utils/asyncHandler');
+const {authenticateAdmin}=require('../../middlewares/auth.middleware');
+const {logActivity}=require('../../middlewares/activity.middleware');
+const {providerLimiter}=require('../../middlewares/rateLimit.middleware');
+router.get('/config',(_req,res)=>res.json(new ApiResponse(200,'Shipping configuration',{shiprocketEnabled:shiprocket.configured()})));
+router.post('/rates',providerLimiter,ah(async(req,res)=>{const postal=String(req.body.deliveryPostalCode||'').trim();const weight=Number(req.body.weightKg);if(!['cod','razorpay'].includes(req.body.paymentMethod))throw new ApiError(422,'paymentMethod must be cod or razorpay');if(!/^\d{6}$/.test(postal))throw new ApiError(422,'deliveryPostalCode must be a valid 6-digit Indian PIN code');if(!Number.isFinite(weight)||weight<=0||weight>100)throw new ApiError(422,'weightKg must be greater than 0 and no more than 100');const rates=await shiprocket.getRates({deliveryPostalCode:postal,weightKg:weight,cod:req.body.paymentMethod==='cod',declaredValue:req.body.declaredValue});res.json(new ApiResponse(200,'Courier rates fetched',rates));}));
+router.post('/admin/orders/:orderId/create',authenticateAdmin,logActivity('shipment.create','shipment'),ah(async(req,res)=>{const data=await shiprocket.createShipment(req.params.orderId);res.status(201).json(new ApiResponse(201,'Shipment created in Shiprocket',data));}));
+router.patch('/admin/:id',authenticateAdmin,ah(async(req,res)=>{const allowed=['awb_code','courier_name','tracking_url','status'];const keys=[],vals=[];for(const k of allowed)if(req.body[k]!==undefined){keys.push(`${k}=?`);vals.push(req.body[k]);}if(!keys.length)throw new ApiError(400,'No shipment fields supplied');vals.push(req.params.id);const[r]=await pool.execute(`UPDATE shipments SET ${keys.join(',')} WHERE id=?`,vals);if(!r.affectedRows)throw new ApiError(404,'Shipment not found');res.json(new ApiResponse(200,'Shipment updated'));}));
+router.get('/admin/orders/:orderId',authenticateAdmin,ah(async(req,res)=>{const[rows]=await pool.execute('SELECT * FROM shipments WHERE order_id=? ORDER BY id DESC',[req.params.orderId]);res.json(new ApiResponse(200,'Shipments fetched',rows));}));
+router.get('/admin/track/:awb',authenticateAdmin,ah(async(req,res)=>{const data=await shiprocket.track(req.params.awb);res.json(new ApiResponse(200,'Shipment tracking fetched',data));}));
+module.exports=router;

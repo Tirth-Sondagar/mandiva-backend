@@ -1,0 +1,39 @@
+{
+  "name": "mandiva-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Mandiva single-admin e-commerce platform backend",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "admin:create": "node scripts/createSuperAdmin.js",
+    "admin:reset-password": "node scripts/resetAdminPassword.js",
+    "db:check": "node scripts/checkDatabase.js",
+    "check": "node scripts/checkSyntax.js",
+    "orders:expire": "node scripts/expirePendingOrders.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cloudinary": "^2.12.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "express-validator": "^7.3.2",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^10.6.10",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

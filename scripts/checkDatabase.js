@@ -1,0 +1,2 @@
+require('dotenv').config();const{connectDatabase,pool}=require('../src/config/database');
+(async()=>{try{await connectDatabase();const[rows]=await pool.execute("SHOW TABLES LIKE 'admin_users'");if(!rows.length)throw new Error('admin_users table not found. Import sql/schema.sql first.');console.log('Database check passed.');}catch(e){console.error('Database check failed:',e.message);process.exitCode=1;}finally{await pool.end();}})();

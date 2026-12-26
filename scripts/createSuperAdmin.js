@@ -1,0 +1,5 @@
+require('dotenv').config();
+const bcrypt=require('bcryptjs');
+const {pool}=require('../src/config/database');
+async function run(){try{const name=process.env.ADMIN_NAME,email=String(process.env.ADMIN_EMAIL||'').trim().toLowerCase(),password=process.env.ADMIN_PASSWORD;if(!name||!email||!password)throw new Error('Set ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD in .env first.');if(password.length<12)throw new Error('ADMIN_PASSWORD must be at least 12 characters.');const[existing]=await pool.execute('SELECT id FROM admin_users WHERE email=? LIMIT 1',[email]);if(existing.length){console.log('Admin already exists; no changes were made.');return;}const hash=await bcrypt.hash(password,12);const[result]=await pool.execute('INSERT INTO admin_users(name,email,password_hash,is_active) VALUES(?,?,?,1)',[name.trim(),email,hash]);console.log(`Mandiva admin created. ID: ${result.insertId}; email: ${email}`);}catch(e){console.error('Admin creation failed:',e.message);process.exitCode=1;}finally{await pool.end();}}
+run();

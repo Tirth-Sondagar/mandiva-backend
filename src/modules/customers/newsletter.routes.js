@@ -1,0 +1,4 @@
+const router=require('express').Router();const{pool}=require('../../config/database');const ApiResponse=require('../../utils/ApiResponse');const ah=require('../../utils/asyncHandler');const{body}=require('express-validator');const validate=require('../../utils/validation');
+router.post('/subscribe',body('email').isEmail().normalizeEmail(),validate,ah(async(req,res)=>{await pool.execute('INSERT INTO newsletter_subscribers(email,is_active) VALUES(?,1) ON DUPLICATE KEY UPDATE is_active=1',[req.body.email]);res.status(201).json(new ApiResponse(201,'Newsletter subscription saved'));}));
+router.post('/unsubscribe',body('email').isEmail().normalizeEmail(),validate,ah(async(req,res)=>{await pool.execute('UPDATE newsletter_subscribers SET is_active=0 WHERE email=?',[req.body.email]);res.json(new ApiResponse(200,'If subscribed, the email has been unsubscribed'));}));
+module.exports=router;

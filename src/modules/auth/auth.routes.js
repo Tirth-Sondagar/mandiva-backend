@@ -1,0 +1,14 @@
+const router = require('express').Router();
+const { body } = require('express-validator');
+const controller = require('./auth.controller');
+const asyncHandler = require('../../utils/asyncHandler');
+const validate = require('../../utils/validation');
+const { authenticateAdmin } = require('../../middlewares/auth.middleware');
+const { authLimiter } = require('../../middlewares/rateLimit.middleware');
+router.post('/login', authLimiter, body('email').isEmail().normalizeEmail(), body('password').isString().notEmpty(), validate, asyncHandler(controller.login));
+router.post('/refresh', authLimiter, asyncHandler(controller.refresh));
+router.post('/logout', asyncHandler(controller.logout));
+router.get('/me', authenticateAdmin, asyncHandler(controller.me));
+router.patch('/profile', authenticateAdmin, body('name').trim().isLength({ min: 2, max: 120 }), body('email').isEmail().normalizeEmail(), validate, asyncHandler(controller.updateProfile));
+router.patch('/password', authenticateAdmin, body('currentPassword').isString().notEmpty(), body('newPassword').isString().isLength({ min: 12, max: 128 }), validate, asyncHandler(controller.changePassword));
+module.exports = router;
